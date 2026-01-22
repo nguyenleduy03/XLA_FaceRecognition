@@ -1,0 +1,186 @@
+📌 YÊU CẦU XÂY DỰNG DEMO
+HỆ THỐNG NHẬN DẠNG KHUÔN MẶT + CHỐNG GIẢ MẠO (FACE ANTI-SPOOFING)
+1️⃣ MỤC TIÊU CHUNG
+
+Xây dựng demo realtime sử dụng webcam, kết hợp:
+
+Nhận diện khuôn mặt
+
+Chống giả mạo (liveness / anti-spoofing)
+
+Phân tích thuộc tính khuôn mặt (emotion, gender)
+
+Hệ thống phải chạy được, hiển thị trực quan, và giải thích được về mặt học thuật.
+
+2️⃣ CÔNG NGHỆ BẮT BUỘC SỬ DỤNG
+🔹 Các repo đã clone:
+
+FaceRecognition (Leonardo Serrentino)
+→ dùng cho:
+
+Face Detection
+
+Anti-Spoofing (REAL / FAKE)
+
+DeepFace (Python library)
+→ dùng cho:
+
+Emotion Recognition
+
+Gender Classification
+
+(Optional) Age estimation
+
+3️⃣ KIẾN TRÚC TỔNG THỂ (PIPELINE)
+
+Agent cần xây dựng pipeline theo thứ tự:
+
+Webcam Frame
+   ↓
+Face Detection
+   ↓
+Anti-Spoofing (REAL / FAKE)
+   ↓
+DeepFace Analysis
+   ├── Emotion
+   ├── Gender
+   └── (Optional) Age
+   ↓
+Overlay kết quả lên frame
+   ↓
+Hiển thị realtime
+
+4️⃣ YÊU CẦU CHỨC NĂNG CỤ THỂ
+✅ 4.1 Webcam Realtime
+
+Mở webcam bằng OpenCV
+
+Xử lý frame theo thời gian thực (≥ 10 FPS)
+
+✅ 4.2 Phát hiện khuôn mặt
+
+Vẽ bounding box quanh khuôn mặt
+
+Hỗ trợ nhiều khuôn mặt (nếu có)
+
+✅ 4.3 Anti-Spoofing (BẮT BUỘC)
+
+Phân loại:
+
+REAL (người thật)
+
+FAKE (ảnh, video, màn hình)
+
+Hiển thị kết quả:
+
+REAL → màu xanh
+
+FAKE → màu đỏ
+
+📌 Nếu FAKE:
+
+Không chạy DeepFace
+
+Gắn nhãn: "SPOOF ATTACK DETECTED"
+
+✅ 4.4 DeepFace Analysis
+
+Chỉ chạy khi khuôn mặt là REAL.
+
+Yêu cầu:
+
+Emotion (happy, sad, angry, neutral, …)
+
+Gender (Man / Woman)
+
+(Optional) Age
+
+✅ 4.5 Hiển thị kết quả (Overlay)
+
+Trên mỗi khuôn mặt cần hiển thị:
+
+[ REAL ]
+Emotion: Happy
+Gender: Man
+
+
+Hoặc nếu giả mạo:
+
+[ FAKE ]
+Spoof detected
+
+5️⃣ YÊU CẦU CODE & TỔ CHỨC FILE
+
+Agent phải:
+
+KHÔNG sửa trực tiếp thư viện DeepFace
+
+KHÔNG sửa code gốc anti-spoofing quá sâu
+
+Tạo file trung gian để tích hợp, ví dụ:
+
+pipeline.py
+
+face_analyzer.py
+
+Cấu trúc mong muốn:
+
+FaceRecognition/
+│── main.py          # entry point
+│── pipeline.py      # tích hợp anti-spoof + deepface
+│── utils/
+│   └── draw.py
+
+6️⃣ YÊU CẦU PHI CHỨC NĂNG (RẤT QUAN TRỌNG)
+
+Code chạy được trên CPU
+
+Không yêu cầu GPU
+
+Không train model mới
+
+Thời gian phản hồi < 1 giây / frame
+
+Không crash khi:
+
+Không thấy khuôn mặt
+
+Ánh sáng yếu
+
+7️⃣ ĐẦU RA (DELIVERABLE)
+
+Agent phải bàn giao:
+
+Code chạy được
+
+Hướng dẫn chạy:
+
+py main.py
+
+
+Danh sách công nghệ đã dùng
+
+Mô tả ngắn pipeline để đưa vào báo cáo
+
+8️⃣ TIÊU CHÍ CHẤM ĐIỂM (AGENT PHẢI ĐẠT)
+
+✔ Có anti-spoofing
+✔ Có emotion + gender
+✔ Chạy realtime
+✔ Hiển thị rõ ràng
+✔ Giải thích được thuật toán
+
+9️⃣ PHẦN BONUS (NẾU CÒN THỜI GIAN)
+
+Lưu log kết quả
+
+Chụp ảnh khi phát hiện FAKE
+
+So sánh:
+
+Có anti-spoof vs không anti-spoof
+
+🔥 GHI CHÚ CHO AGENT
+
+Mục tiêu là demo học thuật, không phải sản phẩm thương mại.
+Ưu tiên ổn định – dễ giải thích – dễ trình bày.
