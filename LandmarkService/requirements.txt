@@ -1,0 +1,10 @@
+opencv-python==4.10.0.84
+mediapipe==0.10.14
+Flask==3.0.0
+flask-cors==4.0.0
+numpy==1.26.4
+protobuf==4.25.3
+
+# InsightFace for advanced face analysis
+insightface==0.2.1
+onnxruntime==1.23.2

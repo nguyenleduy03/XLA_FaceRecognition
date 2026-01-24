@@ -1,9 +1,18 @@
 import axios from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001'
+const LANDMARK_API_URL = import.meta.env.VITE_LANDMARK_API_URL || 'http://localhost:5002'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+  }
+})
+
+const landmarkApi = axios.create({
+  baseURL: LANDMARK_API_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -44,6 +53,52 @@ export async function captureAndAnalyze(imageSrc) {
   } catch (error) {
     console.error('API Error:', error)
     throw new Error(error.response?.data?.message || 'Analysis failed')
+  }
+}
+
+/**
+ * Detect facial landmarks from webcam frame
+ * Uses separate landmark service on port 5002 with MediaPipe
+ */
+export async function detectLandmarks(imageSrc) {
+  try {
+    const formData = new FormData()
+    const blob = base64ToBlob(imageSrc)
+    formData.append('frame', blob, 'frame.jpg')
+
+    const response = await landmarkApi.post('/landmark', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      }
+    })
+
+    return response.data
+  } catch (error) {
+    console.error('Landmark API Error:', error)
+    throw new Error(error.response?.data?.message || 'Landmark detection failed')
+  }
+}
+
+/**
+ * Detect facial landmarks and attributes using InsightFace
+ * Returns 106 2D landmarks + 68 3D landmarks + age/gender
+ */
+export async function detectInsightFace(imageSrc) {
+  try {
+    const formData = new FormData()
+    const blob = base64ToBlob(imageSrc)
+    formData.append('frame', blob, 'frame.jpg')
+
+    const response = await landmarkApi.post('/insightface', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      }
+    })
+
+    return response.data
+  } catch (error) {
+    console.error('InsightFace API Error:', error)
+    throw new Error(error.response?.data?.message || 'InsightFace detection failed')
   }
 }
 

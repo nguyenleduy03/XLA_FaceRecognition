@@ -1,8 +1,10 @@
-import { Video, Upload, Settings, Info, BarChart3 } from 'lucide-react'
+import { Video, Upload, Settings, Info, BarChart3, Gamepad2, UserCheck } from 'lucide-react'
 
 export default function Sidebar({ mode, setMode }) {
   const menuItems = [
     { id: 'realtime', icon: Video, label: 'Realtime', description: 'Live webcam' },
+    { id: 'attendance', icon: UserCheck, label: 'Attendance', description: 'Face recognition' },
+    { id: 'game', icon: Gamepad2, label: 'Game', description: 'Face control' },
     { id: 'upload', icon: Upload, label: 'Upload', description: 'Video/Image' },
     { id: 'analytics', icon: BarChart3, label: 'Analytics', description: 'Statistics' },
     { id: 'settings', icon: Settings, label: 'Settings', description: 'Configure' },

@@ -6,6 +6,7 @@ __pycache__/
 .Python
 env/
 venv/
+venv_main/
 ENV/
 *.egg-info/
 dist/
@@ -46,6 +47,8 @@ yarn-error.log*
 # Frontend build
 frontend/dist/
 frontend/build/
+AttendanceFrontend/dist/
+AttendanceFrontend/build/
 
 # Environment variables
 .env
@@ -58,3 +61,24 @@ frontend/build/
 # Test files
 test_images/
 temp/
+test_*.html
+test_*.py
+
+# Database files
+*.db
+data/
+
+# Documentation (too many)
+*_SUMMARY.md
+*_GUIDE.md
+*_STATUS.md
+*_FIX*.md
+QUICK_START.md
+RESET_AND_INSTALL.md
+SETUP_*.md
+HEAD_TILT_DUCK.md
+MAR_*.md
+PERFORMANCE_OPTIMIZATION.md
+
+# Batch files
+*.bat

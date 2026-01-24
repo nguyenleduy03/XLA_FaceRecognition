@@ -4,7 +4,13 @@ from deepface import DeepFace
 from test import test  
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-import json  
+import json
+import os
+from liveness_detector import LivenessDetector
+
+# Get the directory where this script is located
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ANTI_SPOOF_MODEL_DIR = os.path.join(SCRIPT_DIR, 'resources', 'anti_spoof_models')  
 
 def verification(video, img):
     cap = cv2.VideoCapture(video)
@@ -19,7 +25,7 @@ def verification(video, img):
 
         if ret:
             if counter % 30 == 0:
-                label = test(image=frame, model_dir='resources/anti_spoof_models', device_id=0)
+                label = test(image=frame, model_dir=ANTI_SPOOF_MODEL_DIR, device_id=0)
                 if int(label)==1:
                     try:
                         verifylog = DeepFace.verify(frame, reference_img)
@@ -58,6 +64,9 @@ def verification(video, img):
 app = Flask(__name__)
 CORS(app)  # Enable CORS for frontend
 
+# Initialize liveness detector
+liveness_detector = LivenessDetector()
+
 @app.route('/status', methods=['GET'])
 def status():
     """Health check endpoint"""
@@ -85,7 +94,7 @@ def analyze_frame():
         
         # Step 1: Anti-spoofing detection
         try:
-            label, confidence = test(image=frame, model_dir='resources/anti_spoof_models', device_id=0)
+            label, confidence = test(image=frame, model_dir=ANTI_SPOOF_MODEL_DIR, device_id=0)
             is_real = int(label) == 1
         except Exception as e:
             print(f"Anti-spoofing error: {e}")
@@ -148,6 +157,92 @@ def analyze_frame():
     except Exception as e:
         print(f"Error in analyze_frame: {e}")
         return jsonify({'error': str(e)}), 500
+
+@app.route('/liveness', methods=['POST'])
+def check_liveness():
+    """
+    Check liveness using landmarks and face orientation
+    
+    Expects:
+        - landmarks: from /landmark endpoint
+        - face_orientation: yaw, pitch, roll
+        - emotion: (optional) for smile detection
+    """
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        landmarks = data.get('landmarks', {})
+        metrics = data.get('metrics', {})
+        emotion = data.get('emotion', {})
+        
+        result = {
+            'liveness_checks': {},
+            'overall_liveness': False
+        }
+        
+        # 1. Blink Detection
+        if 'left_eye' in landmarks and 'right_eye' in landmarks:
+            is_blinking, blink_count = liveness_detector.detect_blink(
+                landmarks['left_eye'],
+                landmarks['right_eye']
+            )
+            result['liveness_checks']['blink'] = {
+                'is_blinking': is_blinking,
+                'blink_count': blink_count,
+                'passed': blink_count >= 2  # Need at least 2 blinks
+            }
+        
+        # 2. Head Movement Detection
+        if 'face_orientation' in metrics:
+            yaw = metrics['face_orientation'].get('yaw', 0)
+            direction, angle = liveness_detector.detect_head_movement(yaw)
+            result['liveness_checks']['head_movement'] = {
+                'direction': direction,
+                'yaw_angle': angle,
+                'passed': direction != 'center'  # Head should move
+            }
+        
+        # 3. Mouth Opening Detection
+        if 'mouth' in landmarks:
+            is_open, mar = liveness_detector.detect_mouth_open(landmarks['mouth'])
+            result['liveness_checks']['mouth'] = {
+                'is_open': is_open,
+                'mar': float(mar),
+                'passed': is_open
+            }
+        
+        # 4. Smile Detection
+        if emotion:
+            is_smiling, confidence = liveness_detector.detect_smile(emotion)
+            result['liveness_checks']['smile'] = {
+                'is_smiling': is_smiling,
+                'confidence': float(confidence),
+                'passed': is_smiling
+            }
+        
+        # Overall liveness (at least 2 checks passed)
+        passed_checks = sum(
+            1 for check in result['liveness_checks'].values() 
+            if check.get('passed', False)
+        )
+        result['overall_liveness'] = passed_checks >= 2
+        result['passed_checks'] = passed_checks
+        result['total_checks'] = len(result['liveness_checks'])
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        print(f"Error in check_liveness: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/liveness/reset', methods=['POST'])
+def reset_liveness():
+    """Reset liveness detector state"""
+    liveness_detector.reset()
+    return jsonify({'status': 'reset', 'message': 'Liveness detector reset'})
 
 @app.route('/face_match', methods=['POST'])
 def face_match():

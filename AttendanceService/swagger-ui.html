@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Service API Documentation</title>
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.10.5/swagger-ui.css" />
+    <style>
+        html {
+            box-sizing: border-box;
+            overflow: -moz-scrollbars-vertical;
+            overflow-y: scroll;
+        }
+        *, *:before, *:after {
+            box-sizing: inherit;
+        }
+        body {
+            margin:0;
+            background: #fafafa;
+        }
+        .swagger-ui .topbar {
+            background-color: #2563eb;
+        }
+        .swagger-ui .topbar .download-url-wrapper .select-label {
+            color: white;
+        }
+        .swagger-ui .topbar .download-url-wrapper input[type=text] {
+            border: 2px solid #1d4ed8;
+        }
+        .custom-header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 0;
+        }
+        .custom-header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        .custom-header p {
+            margin: 10px 0 0 0;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .info-section {
+            background: white;
+            padding: 20px;
+            margin: 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .info-card {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+        .info-card h3 {
+            margin: 0 0 10px 0;
+            color: #1f2937;
+            font-size: 1.1rem;
+        }
+        .info-card p {
+            margin: 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        .tech-stack {
+            background: #1f2937;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+        }
+        .tech-stack h3 {
+            margin: 0 0 10px 0;
+            color: #f3f4f6;
+        }
+        .tech-badges {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .tech-badge {
+            background: #374151;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 1px solid #4b5563;
+        }
+    </style>
+</head>
+<body>
+    <!-- Custom Header -->
+    <div class="custom-header">
+        <h1>🎯 Attendance Service API</h1>
+        <p>Face Recognition & Attendance Management System</p>
+    </div>
+
+    <!-- Info Section -->
+    <div class="info-section">
+        <div class="info-grid">
+            <div class="info-card">
+                <h3>🚀 Base URL</h3>
+                <p><code>http://localhost:5003</code></p>
+            </div>
+            <div class="info-card">
+                <h3>📊 Features</h3>
+                <p>Employee registration, Face recognition, Attendance tracking, Reports</p>
+            </div>
+            <div class="info-card">
+                <h3>🔧 Technology</h3>
+                <p>Facenet512 model, OpenCV detection, SQLite database</p>
+            </div>
+            <div class="info-card">
+                <h3>📈 Performance</h3>
+                <p>~1-2s recognition, 95-98% accuracy, Real-time processing</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="tech-stack">
+        <h3>Technology Stack</h3>
+        <div class="tech-badges">
+            <span class="tech-badge">Flask</span>
+            <span class="tech-badge">Facenet512</span>
+            <span class="tech-badge">OpenCV</span>
+            <span class="tech-badge">SQLite</span>
+            <span class="tech-badge">DeepFace</span>
+            <span class="tech-badge">TensorFlow</span>
+            <span class="tech-badge">NumPy</span>
+            <span class="tech-badge">CORS</span>
+        </div>
+    </div>
+
+    <!-- Swagger UI -->
+    <div id="swagger-ui"></div>
+
+    <script src="https://unpkg.com/swagger-ui-dist@5.10.5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5.10.5/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = function() {
+            // Build a system
+            const ui = SwaggerUIBundle({
+                url: './swagger.yaml',
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "StandaloneLayout",
+                tryItOutEnabled: true,
+                requestInterceptor: function(request) {
+                    // Add any custom headers here if needed
+                    return request;
+                },
+                responseInterceptor: function(response) {
+                    // Handle responses here if needed
+                    return response;
+                },
+                onComplete: function() {
+                    console.log('Swagger UI loaded successfully');
+                },
+                onFailure: function(error) {
+                    console.error('Failed to load Swagger UI:', error);
+                },
+                docExpansion: "list",
+                filter: true,
+                showRequestHeaders: true,
+                showCommonExtensions: true,
+                defaultModelsExpandDepth: 2,
+                defaultModelExpandDepth: 2
+            });
+
+            // Custom styling after load
+            setTimeout(function() {
+                // Hide the top bar if you want
+                // const topbar = document.querySelector('.swagger-ui .topbar');
+                // if (topbar) topbar.style.display = 'none';
+                
+                // Add custom classes
+                const wrapper = document.querySelector('.swagger-ui');
+                if (wrapper) {
+                    wrapper.style.maxWidth = '1200px';
+                    wrapper.style.margin = '0 auto';
+                    wrapper.style.padding = '0 20px';
+                }
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

@@ -1,16 +1,22 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import Webcam from 'react-webcam'
 import { Camera, AlertTriangle } from 'lucide-react'
-import { captureAndAnalyze } from '../../services/api'
+import { captureAndAnalyze, detectLandmarks, detectInsightFace } from '../../services/api'
 
-export default function WebcamView({ isRecording, mode, onAnalysisComplete }) {
+export default function WebcamView({ isRecording, mode, onAnalysisComplete, showLandmarks = false, onLandmarkMetrics, triggerLandmarkDetection, triggerAnalysis, landmarkMethod = 'mediapipe' }) {
   const webcamRef = useRef(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState(null)
-  const intervalRef = useRef(null)
+  const landmarkIntervalRef = useRef(null)
+  const isAnalyzingRef = useRef(false) // Prevent duplicate calls
+  const isDetectingLandmarkRef = useRef(false) // Prevent duplicate landmark calls
 
   const processFrame = useCallback(async () => {
-    if (!webcamRef.current || isProcessing) return
+    if (!webcamRef.current || isProcessing || isAnalyzingRef.current) return
+
+    console.log('🎯 Processing frame... showLandmarks:', showLandmarks)
+    
+    isAnalyzingRef.current = true // Lock to prevent duplicate calls
 
     try {
       setIsProcessing(true)
@@ -28,8 +34,15 @@ export default function WebcamView({ isRecording, mode, onAnalysisComplete }) {
           throw new Error('Image too large - reduce quality')
         }
         
-        const result = await captureAndAnalyze(imageSrc)
-        onAnalysisComplete(result)
+        console.log('📸 Calling analysis API...')
+        
+        // Only call analysis API (not landmark)
+        const analysisResult = await captureAndAnalyze(imageSrc)
+        
+        console.log('✅ Analysis result:', analysisResult)
+        
+        onAnalysisComplete(analysisResult)
+        
         setError(null) // Clear error on success
       }
     } catch (err) {
@@ -37,25 +50,116 @@ export default function WebcamView({ isRecording, mode, onAnalysisComplete }) {
       setError(err.message)
     } finally {
       setIsProcessing(false)
+      // Release lock after a short delay to prevent rapid clicks
+      setTimeout(() => {
+        isAnalyzingRef.current = false
+      }, 1000)
     }
   }, [isProcessing, onAnalysisComplete])
 
-  useEffect(() => {
-    if (isRecording && mode === 'realtime') {
-      // Process frame every 2 seconds
-      intervalRef.current = setInterval(processFrame, 2000)
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-      }
-    }
+  // Separate function for landmark detection (manual trigger)
+  const detectLandmarksManual = useCallback(async () => {
+    if (!webcamRef.current) return
 
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
+    console.log('🎯 Detecting landmarks manually with method:', landmarkMethod)
+
+    try {
+      const imageSrc = webcamRef.current.getScreenshot()
+      
+      if (imageSrc) {
+        console.log('📸 Calling landmark API with method:', landmarkMethod)
+        
+        // Choose API based on selected method
+        const landmarkResult = landmarkMethod === 'insightface' 
+          ? await detectInsightFace(imageSrc)
+          : await detectLandmarks(imageSrc)
+        
+        console.log('✅ Landmark result:', landmarkResult)
+        
+        if (landmarkResult) {
+          // Pass full landmark data to parent
+          if (onLandmarkMetrics) {
+            onLandmarkMetrics({ ...landmarkResult, method: landmarkMethod })
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Landmark detection error:', err)
+    }
+  }, [onLandmarkMetrics, landmarkMethod])
+
+  // Removed automatic interval completely - analysis only happens on manual Capture button click
+
+  // Trigger landmark detection when showLandmarks changes to true
+  useEffect(() => {
+    if (showLandmarks) {
+      console.log('🔘 Landmarks enabled - starting realtime tracking...')
+      
+      // Define detection function inline
+      const detectLandmark = async () => {
+        // Skip if previous request is still processing
+        if (!webcamRef.current || isDetectingLandmarkRef.current) return
+
+        isDetectingLandmarkRef.current = true
+
+        try {
+          const imageSrc = webcamRef.current.getScreenshot()
+          
+          if (imageSrc) {
+            const landmarkResult = landmarkMethod === 'insightface' 
+              ? await detectInsightFace(imageSrc)
+              : await detectLandmarks(imageSrc)
+            
+            if (landmarkResult && onLandmarkMetrics) {
+              onLandmarkMetrics({ ...landmarkResult, method: landmarkMethod })
+            }
+          }
+        } catch (err) {
+          console.error('Landmark detection error:', err)
+        } finally {
+          isDetectingLandmarkRef.current = false
+        }
+      }
+      
+      // Start realtime landmark tracking (every 100ms for smooth tracking - 10 FPS)
+      // 10 FPS is optimal for gesture detection without overloading CPU
+      detectLandmark() // Call immediately
+      const interval = setInterval(detectLandmark, 100)
+      landmarkIntervalRef.current = interval
+      
+      return () => {
+        console.log('🔘 Cleaning up landmark interval')
+        clearInterval(interval)
+      }
+    } else {
+      console.log('🔘 Landmarks disabled - stopping tracking...')
+      if (landmarkIntervalRef.current) {
+        clearInterval(landmarkIntervalRef.current)
+        landmarkIntervalRef.current = null
       }
     }
-  }, [isRecording, mode, processFrame])
+  }, [showLandmarks, landmarkMethod, onLandmarkMetrics])
+
+  // Trigger landmark detection when button is clicked (single shot)
+  useEffect(() => {
+    if (triggerLandmarkDetection > 0) {
+      console.log('🎯 Manual trigger detected:', triggerLandmarkDetection)
+      detectLandmarksManual()
+    }
+  }, [triggerLandmarkDetection, detectLandmarksManual])
+
+  // Trigger analysis when Capture button is clicked
+  useEffect(() => {
+    if (triggerAnalysis > 0) {
+      console.log('📸 Analysis trigger detected:', triggerAnalysis)
+      // Only process if not already analyzing
+      if (!isAnalyzingRef.current) {
+        processFrame()
+      } else {
+        console.log('⚠️ Already analyzing, skipping...')
+      }
+    }
+  }, [triggerAnalysis, processFrame])
 
   if (mode === 'upload') {
     return (
@@ -96,6 +200,7 @@ export default function WebcamView({ isRecording, mode, onAnalysisComplete }) {
           screenshotFormat="image/jpeg"
           screenshotQuality={0.95}
           className="w-full h-full object-cover"
+          style={{ transform: 'scaleX(-1)' }}
           videoConstraints={{
             width: 1280,
             height: 720,

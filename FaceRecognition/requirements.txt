@@ -5,8 +5,9 @@ tqdm
 Pillow
 opencv-python
 tensorflow
-keras
+tf-keras
 Flask
+flask-cors
 mtcnn
 retina-face
 fire

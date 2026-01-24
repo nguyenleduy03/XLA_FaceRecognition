@@ -1,0 +1,820 @@
+openapi: 3.0.3
+info:
+  title: Attendance Service API
+  description: |
+    Face Recognition Attendance Management System API
+    
+    This API provides endpoints for:
+    - Employee registration with face recognition
+    - Real-time attendance tracking (check-in/check-out)
+    - Face recognition and verification
+    - Attendance reports and analytics
+    
+    **Technology Stack:**
+    - Face Recognition: Facenet512 model (512-dimensional embeddings)
+    - Detection: OpenCV with confidence threshold 0.6
+    - Database: SQLite with optimized indexes
+    - Framework: Flask with CORS support
+    
+  version: 1.0.0
+  contact:
+    name: Attendance System Support
+    email: support@attendance.local
+  license:
+    name: MIT License
+
+servers:
+  - url: http://localhost:5003
+    description: Development server
+
+tags:
+  - name: System
+    description: System status and health checks
+  - name: Employee Management
+    description: Employee registration and management
+  - name: Face Recognition
+    description: Face recognition and verification
+  - name: Attendance
+    description: Check-in/check-out operations
+  - name: Reports
+    description: Attendance reports and analytics
+
+paths:
+  /status:
+    get:
+      tags:
+        - System
+      summary: Get system status
+      description: Returns current system status, statistics, and health information
+      responses:
+        '200':
+          description: System status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "running"
+                  service:
+                    type: string
+                    example: "Attendance Service"
+                  port:
+                    type: integer
+                    example: 5003
+                  features:
+                    type: object
+                    properties:
+                      face_registration:
+                        type: string
+                        example: "available"
+                      face_recognition:
+                        type: string
+                        example: "available"
+                      attendance_logging:
+                        type: string
+                        example: "available"
+                  statistics:
+                    type: object
+                    properties:
+                      total_employees:
+                        type: integer
+                        example: 25
+        '500':
+          description: System error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /register:
+    post:
+      tags:
+        - Employee Management
+      summary: Register new employee
+      description: |
+        Register a new employee with face images for recognition.
+        
+        **Requirements:**
+        - 3-7 face images (JPEG/PNG format, max 5MB each)
+        - Clear face visibility with good lighting
+        - Multiple angles recommended for better accuracy
+        
+        **Process:**
+        1. Validates employee data and images
+        2. Extracts face embeddings using Facenet512
+        3. Stores employee info and embeddings in database
+        4. Returns registration status and employee ID
+        
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - employee_id
+                - name
+              properties:
+                employee_id:
+                  type: string
+                  description: Unique employee identifier
+                  example: "EMP001"
+                  pattern: "^[A-Z0-9]{3,10}$"
+                name:
+                  type: string
+                  description: Employee full name
+                  example: "John Doe"
+                  minLength: 2
+                  maxLength: 50
+                department:
+                  type: string
+                  description: Employee department
+                  example: "Engineering"
+                  maxLength: 30
+                position:
+                  type: string
+                  description: Employee position/title
+                  example: "Software Engineer"
+                  maxLength: 30
+                email:
+                  type: string
+                  format: email
+                  description: Employee email address
+                  example: "john.doe@company.com"
+                phone:
+                  type: string
+                  description: Employee phone number (Vietnamese format)
+                  example: "0123456789"
+                  pattern: "^(0|\\+84)[0-9]{9,10}$"
+                image_0:
+                  type: string
+                  format: binary
+                  description: Face image 1 (required)
+                image_1:
+                  type: string
+                  format: binary
+                  description: Face image 2 (required)
+                image_2:
+                  type: string
+                  format: binary
+                  description: Face image 3 (required)
+                image_3:
+                  type: string
+                  format: binary
+                  description: Face image 4 (optional)
+                image_4:
+                  type: string
+                  format: binary
+                  description: Face image 5 (optional)
+                image_5:
+                  type: string
+                  format: binary
+                  description: Face image 6 (optional)
+                image_6:
+                  type: string
+                  format: binary
+                  description: Face image 7 (optional)
+            encoding:
+              image_0:
+                contentType: image/jpeg, image/png
+              image_1:
+                contentType: image/jpeg, image/png
+              image_2:
+                contentType: image/jpeg, image/png
+              image_3:
+                contentType: image/jpeg, image/png
+              image_4:
+                contentType: image/jpeg, image/png
+              image_5:
+                contentType: image/jpeg, image/png
+              image_6:
+                contentType: image/jpeg, image/png
+      responses:
+        '200':
+          description: Employee registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Employee registered successfully"
+                  employee_id:
+                    type: string
+                    example: "EMP001"
+                  embeddings_created:
+                    type: integer
+                    example: 5
+                    description: Number of face embeddings created
+                  confidence_scores:
+                    type: array
+                    items:
+                      type: number
+                      format: float
+                    example: [0.95, 0.92, 0.89, 0.94, 0.91]
+                    description: Quality scores for each face image
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "employee_id and name are required"
+        '500':
+          description: Registration failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /recognize:
+    post:
+      tags:
+        - Face Recognition
+      summary: Recognize face in image
+      description: |
+        Identify a person from a face image without logging attendance.
+        
+        **Use Cases:**
+        - Face verification testing
+        - Identity confirmation
+        - System testing and debugging
+        
+        **Process:**
+        1. Extracts face embedding from input image
+        2. Compares with all registered employee embeddings
+        3. Returns best match if confidence > threshold (0.6)
+        
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - frame
+              properties:
+                frame:
+                  type: string
+                  format: binary
+                  description: Face image for recognition (JPEG/PNG)
+      responses:
+        '200':
+          description: Recognition completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recognized:
+                    type: boolean
+                    example: true
+                  employee:
+                    $ref: '#/components/schemas/Employee'
+                  confidence:
+                    type: number
+                    format: float
+                    example: 0.87
+                    description: Recognition confidence score (0.0-1.0)
+                  confidence_level:
+                    type: string
+                    enum: [high, medium, low]
+                    example: "high"
+                    description: Confidence level classification
+                  processing_time:
+                    type: number
+                    format: float
+                    example: 1.23
+                    description: Processing time in seconds
+                  message:
+                    type: string
+                    example: "Face recognized successfully"
+        '400':
+          description: Invalid image or no face detected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recognized:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "No face detected in image"
+
+  /checkin:
+    post:
+      tags:
+        - Attendance
+      summary: Check-in attendance
+      description: |
+        Record employee check-in with face recognition.
+        
+        **Business Rules:**
+        - Only one check-in per day allowed
+        - Must have valid face recognition (confidence > 0.6)
+        - Automatically creates attendance log entry
+        - Updates employee status to "present"
+        
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - frame
+              properties:
+                frame:
+                  type: string
+                  format: binary
+                  description: Face image for check-in
+      responses:
+        '200':
+          description: Check-in successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  action:
+                    type: string
+                    example: "checkin"
+                  employee:
+                    $ref: '#/components/schemas/Employee'
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-01-24T08:30:00Z"
+                  confidence:
+                    type: number
+                    format: float
+                    example: 0.89
+                  message:
+                    type: string
+                    example: "Check-in recorded successfully"
+        '400':
+          description: Check-in failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Already checked in today"
+
+  /checkout:
+    post:
+      tags:
+        - Attendance
+      summary: Check-out attendance
+      description: |
+        Record employee check-out with face recognition.
+        
+        **Business Rules:**
+        - Must have checked in first
+        - Only one check-out per day allowed
+        - Calculates total work hours
+        - Updates employee status to "absent"
+        
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - frame
+              properties:
+                frame:
+                  type: string
+                  format: binary
+                  description: Face image for check-out
+      responses:
+        '200':
+          description: Check-out successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  action:
+                    type: string
+                    example: "checkout"
+                  employee:
+                    $ref: '#/components/schemas/Employee'
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-01-24T17:30:00Z"
+                  confidence:
+                    type: number
+                    format: float
+                    example: 0.91
+                  work_hours:
+                    type: number
+                    format: float
+                    example: 8.5
+                    description: Total work hours for the day
+                  message:
+                    type: string
+                    example: "Check-out recorded successfully"
+        '400':
+          description: Check-out failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "No check-in found for today"
+
+  /employees:
+    get:
+      tags:
+        - Employee Management
+      summary: Get all employees
+      description: Retrieve list of all registered employees with their face recognition status
+      responses:
+        '200':
+          description: Employees retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  count:
+                    type: integer
+                    example: 25
+                  employees:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Employee'
+                        - type: object
+                          properties:
+                            embeddings_count:
+                              type: integer
+                              example: 5
+                              description: Number of face embeddings registered
+
+  /employee/{employee_id}:
+    get:
+      tags:
+        - Employee Management
+      summary: Get employee details
+      description: Retrieve detailed information about a specific employee
+      parameters:
+        - name: employee_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Employee ID
+          example: "EMP001"
+      responses:
+        '200':
+          description: Employee found
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Employee'
+                  - type: object
+                    properties:
+                      embeddings_count:
+                        type: integer
+                        example: 5
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Employee not found"
+    
+    delete:
+      tags:
+        - Employee Management
+      summary: Delete employee
+      description: |
+        Remove employee and all associated data from the system.
+        
+        **Warning:** This action is irreversible and will delete:
+        - Employee profile information
+        - All face recognition embeddings
+        - Historical attendance records
+        
+      parameters:
+        - name: employee_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Employee ID to delete
+          example: "EMP001"
+      responses:
+        '200':
+          description: Employee deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Employee EMP001 deleted"
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Employee not found"
+
+  /attendance/history:
+    get:
+      tags:
+        - Reports
+      summary: Get attendance history
+      description: |
+        Retrieve attendance records with optional filtering.
+        
+        **Filtering Options:**
+        - By employee ID
+        - By specific date
+        - Limit number of records
+        
+        **Use Cases:**
+        - Individual employee attendance tracking
+        - Daily attendance reports
+        - Audit and compliance reporting
+        
+      parameters:
+        - name: employee_id
+          in: query
+          schema:
+            type: string
+          description: Filter by specific employee ID
+          example: "EMP001"
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter by specific date (YYYY-MM-DD)
+          example: "2026-01-24"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+            minimum: 1
+            maximum: 1000
+          description: Maximum number of records to return
+          example: 50
+      responses:
+        '200':
+          description: Attendance history retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  count:
+                    type: integer
+                    example: 15
+                  history:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AttendanceRecord'
+
+  /attendance/report:
+    get:
+      tags:
+        - Reports
+      summary: Get daily attendance report
+      description: |
+        Generate comprehensive daily attendance report with statistics.
+        
+        **Report Includes:**
+        - Total check-ins and check-outs
+        - Currently present employees
+        - Attendance rate calculation
+        - Peak hour analysis
+        - Recognition accuracy metrics
+        
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Report date (YYYY-MM-DD). Defaults to today if not specified
+          example: "2026-01-24"
+      responses:
+        '200':
+          description: Daily report generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  date:
+                    type: string
+                    format: date
+                    example: "2026-01-24"
+                  total_checkins:
+                    type: integer
+                    example: 23
+                  total_checkouts:
+                    type: integer
+                    example: 18
+                  currently_present:
+                    type: integer
+                    example: 5
+                  attendance_rate:
+                    type: number
+                    format: float
+                    example: 92.0
+                    description: Percentage of employees who checked in
+                  avg_confidence:
+                    type: number
+                    format: float
+                    example: 0.87
+                    description: Average recognition confidence
+                  failed_recognitions:
+                    type: integer
+                    example: 2
+                  peak_checkin_hour:
+                    type: string
+                    example: "08:00"
+                  peak_checkout_hour:
+                    type: string
+                    example: "17:00"
+                  recent_activities:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        employee_id:
+                          type: string
+                          example: "EMP001"
+                        employee_name:
+                          type: string
+                          example: "John Doe"
+                        action:
+                          type: string
+                          enum: [checkin, checkout]
+                          example: "checkin"
+                        time:
+                          type: string
+                          example: "08:30"
+                        confidence:
+                          type: number
+                          format: float
+                          example: 0.89
+
+components:
+  schemas:
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+          description: Internal database ID
+        employee_id:
+          type: string
+          example: "EMP001"
+          description: Unique employee identifier
+        name:
+          type: string
+          example: "John Doe"
+          description: Employee full name
+        department:
+          type: string
+          example: "Engineering"
+          description: Employee department
+        position:
+          type: string
+          example: "Software Engineer"
+          description: Employee position/title
+        email:
+          type: string
+          format: email
+          example: "john.doe@company.com"
+          description: Employee email address
+        phone:
+          type: string
+          example: "0123456789"
+          description: Employee phone number
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-01-20T10:30:00Z"
+          description: Registration timestamp
+    
+    AttendanceRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        employee_id:
+          type: string
+          example: "EMP001"
+        employee_name:
+          type: string
+          example: "John Doe"
+        action:
+          type: string
+          enum: [checkin, checkout]
+          example: "checkin"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-01-24T08:30:00Z"
+        confidence:
+          type: number
+          format: float
+          example: 0.89
+          description: Face recognition confidence score
+    
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Internal server error"
+        error_code:
+          type: string
+          example: "FACE_RECOGNITION_FAILED"
+        details:
+          type: object
+          description: Additional error details (optional)
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for authentication (if implemented)
+
+# Global security (currently not implemented)
+# security:
+#   - ApiKeyAuth: []
