@@ -19,9 +19,15 @@ deepface==0.0.75
 torch==2.0.1
 torchvision==0.15.2
 
+# Ensemble & Performance
+concurrent.futures  # Built-in Python 3.2+
+typing  # Built-in Python 3.5+
+warnings  # Built-in
+
 # Testing (optional)
 pytest==7.4.0
 pytest-cov==4.1.0
+requests==2.31.0  # For testing API
 
 # Development (optional)
 black==23.7.0

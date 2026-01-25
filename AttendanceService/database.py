@@ -49,6 +49,18 @@ class AttendanceDB:
             )
         ''')
         
+        # Ensemble embeddings table (multiple models per employee)
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS ensemble_embeddings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                employee_id VARCHAR(20),
+                model_name VARCHAR(50) NOT NULL,
+                embedding BLOB NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+            )
+        ''')
+        
         # Attendance logs table
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS attendance_logs (
@@ -285,3 +297,90 @@ class AttendanceDB:
     def close(self):
         """Close database connection"""
         self.conn.close()
+    
+    # ==================== ENSEMBLE EMBEDDING OPERATIONS ====================
+    
+    def add_ensemble_embedding(self, employee_id, model_name, embedding):
+        """Add ensemble embedding for specific model"""
+        cursor = self.conn.cursor()
+        embedding_blob = pickle.dumps(embedding)
+        cursor.execute('''
+            INSERT INTO ensemble_embeddings (employee_id, model_name, embedding)
+            VALUES (?, ?, ?)
+        ''', (employee_id, model_name, embedding_blob))
+        self.conn.commit()
+    
+    def get_ensemble_embeddings(self, employee_id):
+        """Get all ensemble embeddings for specific employee"""
+        cursor = self.conn.cursor()
+        cursor.execute('''
+            SELECT model_name, embedding FROM ensemble_embeddings
+            WHERE employee_id = ?
+        ''', (employee_id,))
+        
+        embeddings = {}
+        for row in cursor.fetchall():
+            model_name = row[0]
+            embedding = pickle.loads(row[1])
+            
+            if model_name not in embeddings:
+                embeddings[model_name] = []
+            embeddings[model_name].append(embedding)
+        
+        return embeddings
+    
+    def get_all_ensemble_embeddings(self):
+        """Get all ensemble embeddings grouped by employee"""
+        cursor = self.conn.cursor()
+        cursor.execute('''
+            SELECT e.id, e.name, e.department, ee.model_name, ee.embedding
+            FROM employees e
+            JOIN ensemble_embeddings ee ON e.id = ee.employee_id
+            WHERE e.status = "active"
+            ORDER BY e.id, ee.model_name
+        ''')
+        
+        employees = {}
+        for row in cursor.fetchall():
+            employee_id = row[0]
+            name = row[1]
+            department = row[2]
+            model_name = row[3]
+            embedding = pickle.loads(row[4])
+            
+            if employee_id not in employees:
+                employees[employee_id] = {
+                    'employee_id': employee_id,
+                    'name': name,
+                    'department': department,
+                    'embeddings': {}
+                }
+            
+            if model_name not in employees[employee_id]['embeddings']:
+                employees[employee_id]['embeddings'][model_name] = []
+            
+            employees[employee_id]['embeddings'][model_name].append(embedding)
+        
+        return employees
+    
+    def count_ensemble_embeddings(self, employee_id):
+        """Count ensemble embeddings by model for employee"""
+        cursor = self.conn.cursor()
+        cursor.execute('''
+            SELECT model_name, COUNT(*) 
+            FROM ensemble_embeddings
+            WHERE employee_id = ?
+            GROUP BY model_name
+        ''', (employee_id,))
+        
+        counts = {}
+        for row in cursor.fetchall():
+            counts[row[0]] = row[1]
+        return counts
+    
+    def delete_ensemble_embeddings(self, employee_id):
+        """Delete all ensemble embeddings for employee"""
+        cursor = self.conn.cursor()
+        cursor.execute('DELETE FROM ensemble_embeddings WHERE employee_id = ?', (employee_id,))
+        self.conn.commit()
+        return cursor.rowcount
